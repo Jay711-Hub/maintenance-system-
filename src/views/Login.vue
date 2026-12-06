@@ -54,7 +54,10 @@ const form = reactive({
 
 const rules = {
   username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
-  password: [{ required: true, message: '请输入密码', trigger: 'blur', min: 4, max: 20 }]
+  password: [
+    { required: true, message: '请输入密码', trigger: 'blur' },
+    { min: 4, max: 64, message: '密码长度为 4–64 位', trigger: 'blur' }
+  ]
 }
 
 function handleSubmit() {

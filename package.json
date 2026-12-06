@@ -1,0 +1,34 @@
+{
+  "name": "maintenance-system",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:ui": "vitest --ui",
+    "backup": "backup.bat",
+    "serve": "cd pb && pocketbase.exe serve --http=0.0.0.0:8090"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "^2.3.2",
+    "dexie": "^4.4.4",
+    "element-plus": "^2.14.2",
+    "pocketbase": "^0.27.0",
+    "vue": "^3.5.34",
+    "vue-router": "^4.6.4",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.6",
+    "@vitest/ui": "^4.1.9",
+    "fake-indexeddb": "^6.2.5",
+    "jsdom": "^29.1.1",
+    "vite": "^8.0.12",
+    "vite-plugin-pwa": "^1.3.0",
+    "vitest": "^4.1.9"
+  }
+}

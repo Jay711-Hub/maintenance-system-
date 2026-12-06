@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# PocketBase data and binaries — never commit the database or the server binary
+pb/pb_data/
+pb/*.exe
+pb/*.db
+pb/*.db-wal
+pb/*.db-shm
+*.db
+*.db-wal
+*.db-shm
+
+# Local binaries and data exports
+*.exe
+backups/
+library-export/
+*.pdf
+
+# Logs and temp files
+*.log
+_tmp/
+dev_server.log
+pb_server.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Env
+.env
+.env.*
+!.env.example

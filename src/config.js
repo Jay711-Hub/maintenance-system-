@@ -86,12 +86,12 @@ export const SEED_DEVICES = [
 ]
 
 export const SEED_RECORDS = [
-  { deviceName: '示例医院A（演示） / CT-001', deviceId: 'seed-ct-001', maintenanceDate: '2026-03-10', title: '季度保养', technician: '赵师傅', content: '更换球管冷却液、校准探测器', cost: 12000, status: '已完成' },
-  { deviceName: '示例医院A（演示） / CT-001', deviceId: 'seed-ct-001', maintenanceDate: '2025-12-10', title: '年度大保养', technician: '赵师傅', content: '球管清洁、机械臂润滑、安全测试', cost: 35000, status: '已完成' },
-  { deviceName: '示例医院B（演示） / VENT-208', deviceId: 'seed-vent-208', maintenanceDate: '2026-05-22', title: '月度巡检', technician: '厂家工程师', content: '氧电池更换、流量计校准', cost: 800, status: '已完成' },
-  { deviceName: '示例医院C（演示） / BIO-512', deviceId: 'seed-bio-512', maintenanceDate: '2026-06-15', title: '半年保养', technician: '王技师', content: '更换泵管、清洗比色杯', cost: 4500, status: '已完成' },
-  { deviceName: '示例医院D（演示） / MRI-007', deviceId: 'seed-mri-007', maintenanceDate: '2026-04-28', title: '季度保养', technician: '厂家工程师', content: '冷头维护、磁场均匀度测试', cost: 18000, status: '已完成' },
-  { deviceName: '示例医院E（演示） / SURG-330', deviceId: 'seed-surg-330', maintenanceDate: '2026-07-05', title: '月度巡检', technician: '厂家工程师', content: '机械精度校准、软件升级到 v3.2', cost: 0, status: '已完成' }
+  { id: 'seed-rec-1', deviceName: '示例医院A（演示） / CT-001', deviceId: 'seed-ct-001', maintenanceDate: '2026-03-10', title: '季度保养', technician: '赵师傅', content: '更换球管冷却液、校准探测器', cost: 12000, status: '已完成' },
+  { id: 'seed-rec-2', deviceName: '示例医院A（演示） / CT-001', deviceId: 'seed-ct-001', maintenanceDate: '2025-12-10', title: '年度大保养', technician: '赵师傅', content: '球管清洁、机械臂润滑、安全测试', cost: 35000, status: '已完成' },
+  { id: 'seed-rec-3', deviceName: '示例医院B（演示） / VENT-208', deviceId: 'seed-vent-208', maintenanceDate: '2026-05-22', title: '月度巡检', technician: '厂家工程师', content: '氧电池更换、流量计校准', cost: 800, status: '已完成' },
+  { id: 'seed-rec-4', deviceName: '示例医院C（演示） / BIO-512', deviceId: 'seed-bio-512', maintenanceDate: '2026-06-15', title: '半年保养', technician: '王技师', content: '更换泵管、清洗比色杯', cost: 4500, status: '已完成' },
+  { id: 'seed-rec-5', deviceName: '示例医院D（演示） / MRI-007', deviceId: 'seed-mri-007', maintenanceDate: '2026-04-28', title: '季度保养', technician: '厂家工程师', content: '冷头维护、磁场均匀度测试', cost: 18000, status: '已完成' },
+  { id: 'seed-rec-6', deviceName: '示例医院E（演示） / SURG-330', deviceId: 'seed-surg-330', maintenanceDate: '2026-07-05', title: '月度巡检', technician: '厂家工程师', content: '机械精度校准、软件升级到 v3.2', cost: 0, status: '已完成' }
 ]
 
 export const SEED_USERS = [

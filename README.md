@@ -4,6 +4,12 @@ A personal device maintenance management web app for tracking medical equipment,
 
 > Built by [Jay Qu](https://github.com/Jay711-Hub) as a personal project, with AI-assisted tooling (Workbuddy). I am continuing to build with Grok — see [Built with](#built-with-项目说明) below.
 
+## Live demo — 在线演示
+
+**https://jay711-hub.github.io/maintenance-system-/**
+
+The demo runs entirely in your browser (local IndexedDB mode with sample data), so anything you change only affects your own browser. Read-only demo login: username `viewer`, password `change-me-on-first-run`. Sample hospitals are fictional (示例医院A–E（演示）).
+
 ## What it does — 系统简介
 
 The app keeps a register of devices (which hospital / department they belong to, model, serial number, warranty and next maintenance date), records every maintenance visit (routine maintenance, fault repair, cost, technician, attachments), and shows what is due soon on a dashboard. It is designed for a small team sharing one local network: the frontend runs in the browser and the data can live entirely in the browser (IndexedDB) or on a shared PocketBase server on the local network.
@@ -23,7 +29,7 @@ Sample seed data is included in `src/config.js` so the app opens with demo devic
 - **Operation logs （操作日志）** — CRUD actions are automatically logged and viewable by admins.
 - **PWA / offline （离线）** — installable PWA with a service worker for offline caching; responsive layout for phones (768px breakpoint, floating sidebar drawer on mobile).
 - **Two data sources （双数据源）** — `local` mode (pure browser IndexedDB via Dexie, works out of the box) or `pocketbase` mode (shared PocketBase server). Switch with one line in `src/config.js`; no view or API changes needed. A `remote` mode is reserved but not implemented.
-- **Tests （测试）** — Vitest + jsdom + fake-indexeddb; the work log records 59 test cases passing at the last recorded run (see `WORK_LOG.md`). Tests live in `tests/`.
+- **Tests （测试）** — Vitest + jsdom + fake-indexeddb; 65 test cases pass (verified locally on 2026-12-06; the work log records an earlier 59-case run, see `WORK_LOG.md`). Tests live in `tests/`.
 
 ## Tech stack — 技术栈
 

@@ -3,7 +3,7 @@
     <el-container>
       <el-aside :width="isCollapse ? '64px' : '220px'" class="sidebar" :class="{ 'sidebar-mobile': isMobile, 'sidebar-open': mobileOpen }">
         <div class="sidebar-header">
-          <img src="/wonsign-logo.png" alt="WONSIGN" class="logo-icon" />
+          <img :src="logoUrl" alt="设备维保管理" class="logo-icon" />
           <h1 v-show="!isCollapse" class="logo-text">设备维保管理</h1>
         </div>
         <el-menu
@@ -84,6 +84,7 @@
 </template>
 
 <script setup>
+const logoUrl = import.meta.env.BASE_URL + 'favicon.svg'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'

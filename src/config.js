@@ -2,7 +2,7 @@
 // 'local' = 纯浏览器 IndexedDB (Dexie)，打开即用，不需要后端
 // 'pocketbase' = 局域网/服务器共享，依赖 pb/pocketbase.exe 在 8090 端口
 // 个人单机使用优先 local；切回 pocketbase 改这两行即可
-export const DATA_SOURCE_MODE = 'pocketbase'
+export const DATA_SOURCE_MODE = 'local'
 export const POCKETBASE_URL = 'http://127.0.0.1:8090'
 
 // 种子数据：首次打开应用时若 IndexedDB 为空，自动填充示例数据
@@ -10,7 +10,7 @@ export const POCKETBASE_URL = 'http://127.0.0.1:8090'
 export const SEED_DEVICES = [
   {
     id: 'seed-ct-001',
-    hospitalName: '上海仁济医院',
+    hospitalName: '示例医院A（演示）',
     category: '影像设备',
     machineCode: 'CT-001',
     serialNumber: 'SN20240315A',
@@ -25,7 +25,7 @@ export const SEED_DEVICES = [
   },
   {
     id: 'seed-vent-208',
-    hospitalName: '北京协和医院',
+    hospitalName: '示例医院B（演示）',
     category: '生命支持',
     machineCode: 'VENT-208',
     serialNumber: 'MX20231120B',
@@ -40,7 +40,7 @@ export const SEED_DEVICES = [
   },
   {
     id: 'seed-bio-512',
-    hospitalName: '广州中山一院',
+    hospitalName: '示例医院C（演示）',
     category: '检验设备',
     machineCode: 'BIO-512',
     serialNumber: 'BC20240708C',
@@ -55,7 +55,7 @@ export const SEED_DEVICES = [
   },
   {
     id: 'seed-mri-007',
-    hospitalName: '成都华西医院',
+    hospitalName: '示例医院D（演示）',
     category: '影像设备',
     machineCode: 'MRI-007',
     serialNumber: 'MR20220105D',
@@ -70,7 +70,7 @@ export const SEED_DEVICES = [
   },
   {
     id: 'seed-surg-330',
-    hospitalName: '深圳人民医院',
+    hospitalName: '示例医院E（演示）',
     category: '手术设备',
     machineCode: 'SURG-330',
     serialNumber: 'OR20240418E',
@@ -86,12 +86,12 @@ export const SEED_DEVICES = [
 ]
 
 export const SEED_RECORDS = [
-  { deviceName: '上海仁济医院 / CT-001', deviceId: 'seed-ct-001', maintenanceDate: '2026-03-10', title: '季度保养', technician: '赵师傅', content: '更换球管冷却液、校准探测器', cost: 12000, status: '已完成' },
-  { deviceName: '上海仁济医院 / CT-001', deviceId: 'seed-ct-001', maintenanceDate: '2025-12-10', title: '年度大保养', technician: '赵师傅', content: '球管清洁、机械臂润滑、安全测试', cost: 35000, status: '已完成' },
-  { deviceName: '北京协和医院 / VENT-208', deviceId: 'seed-vent-208', maintenanceDate: '2026-05-22', title: '月度巡检', technician: '厂家工程师', content: '氧电池更换、流量计校准', cost: 800, status: '已完成' },
-  { deviceName: '广州中山一院 / BIO-512', deviceId: 'seed-bio-512', maintenanceDate: '2026-06-15', title: '半年保养', technician: '王技师', content: '更换泵管、清洗比色杯', cost: 4500, status: '已完成' },
-  { deviceName: '成都华西医院 / MRI-007', deviceId: 'seed-mri-007', maintenanceDate: '2026-04-28', title: '季度保养', technician: '厂家工程师', content: '冷头维护、磁场均匀度测试', cost: 18000, status: '已完成' },
-  { deviceName: '深圳人民医院 / SURG-330', deviceId: 'seed-surg-330', maintenanceDate: '2026-07-05', title: '月度巡检', technician: '厂家工程师', content: '机械精度校准、软件升级到 v3.2', cost: 0, status: '已完成' }
+  { deviceName: '示例医院A（演示） / CT-001', deviceId: 'seed-ct-001', maintenanceDate: '2026-03-10', title: '季度保养', technician: '赵师傅', content: '更换球管冷却液、校准探测器', cost: 12000, status: '已完成' },
+  { deviceName: '示例医院A（演示） / CT-001', deviceId: 'seed-ct-001', maintenanceDate: '2025-12-10', title: '年度大保养', technician: '赵师傅', content: '球管清洁、机械臂润滑、安全测试', cost: 35000, status: '已完成' },
+  { deviceName: '示例医院B（演示） / VENT-208', deviceId: 'seed-vent-208', maintenanceDate: '2026-05-22', title: '月度巡检', technician: '厂家工程师', content: '氧电池更换、流量计校准', cost: 800, status: '已完成' },
+  { deviceName: '示例医院C（演示） / BIO-512', deviceId: 'seed-bio-512', maintenanceDate: '2026-06-15', title: '半年保养', technician: '王技师', content: '更换泵管、清洗比色杯', cost: 4500, status: '已完成' },
+  { deviceName: '示例医院D（演示） / MRI-007', deviceId: 'seed-mri-007', maintenanceDate: '2026-04-28', title: '季度保养', technician: '厂家工程师', content: '冷头维护、磁场均匀度测试', cost: 18000, status: '已完成' },
+  { deviceName: '示例医院E（演示） / SURG-330', deviceId: 'seed-surg-330', maintenanceDate: '2026-07-05', title: '月度巡检', technician: '厂家工程师', content: '机械精度校准、软件升级到 v3.2', cost: 0, status: '已完成' }
 ]
 
 export const SEED_USERS = [

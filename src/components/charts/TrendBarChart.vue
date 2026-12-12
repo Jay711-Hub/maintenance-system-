@@ -59,10 +59,10 @@ const bars = computed(() => props.data.map((d, i) => {
 .grid-line { stroke: #eef1f6; stroke-width: 1; }
 .axis-text { font-size: 10.5px; fill: #a8abb2; }
 .value-text { font-size: 10.5px; fill: #606266; font-weight: 600; }
-.bar-routine { fill: #409eff; }
-.bar-fault { fill: #f56c6c; }
+.bar-routine { fill: #8db4e2; }
+.bar-fault { fill: #d64545; }
 .bar-legend { display: flex; gap: 18px; justify-content: center; font-size: 12px; color: #909399; margin-top: 2px; }
 .bar-legend .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; }
-.dot.routine { background: #409eff; }
-.dot.fault { background: #f56c6c; }
+.dot.routine { background: #8db4e2; }
+.dot.fault { background: #d64545; }
 </style>

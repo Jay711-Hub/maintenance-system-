@@ -1,5 +1,5 @@
 import Dexie from 'dexie'
-import { SEED_DEVICES, SEED_RECORDS, SEED_USERS } from '../config'
+import { SEED_DEVICES, SEED_RECORDS, SEED_USERS, SEED_PARTS, SEED_VERSION } from '../config'
 
 const STORAGE_PREFIX = 'mms_'
 
@@ -18,6 +18,14 @@ db.version(2).stores({
   operation_logs: '++id, time, user, action'
 })
 
+db.version(3).stores({
+  devices: 'id, hospitalName, category, nextMaintenanceDate',
+  maintenance_records: 'id, deviceId, maintenanceDate, title',
+  users: 'id, username, role',
+  operation_logs: '++id, time, user, action',
+  spare_parts: 'id, name, spec'
+})
+
 function generateId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
 }
@@ -34,6 +42,43 @@ function migrateFromLocalStorage(tableName) {
   return []
 }
 
+// 演示种子数据：首次填充；纯演示数据（全部为 seed-*）在种子版本升级时自动刷新，
+// 含真实用户数据的库绝不触碰。用户在「数据管理」可随时清空/导入/导出。
+async function ensureSeed() {
+  const devices = await db.devices.toArray()
+  const recordCount = await db.maintenance_records.count()
+  const userCount = await db.users.count()
+  const seedVersion = localStorage.getItem('mms_seed_version')
+  const isPureDemo = devices.length > 0 && devices.every(d => String(d.id).startsWith('seed-dev-'))
+
+  if (devices.length === 0 && recordCount === 0 && userCount === 0) {
+    console.log('[DB] 首次启动，填充演示种子数据...')
+    try { await db.devices.bulkAdd(SEED_DEVICES) } catch (e) { console.error('[DB] 种子设备失败:', e) }
+    try { await db.maintenance_records.bulkAdd(SEED_RECORDS) } catch (e) { console.error('[DB] 种子记录失败:', e) }
+    try { await db.spare_parts.bulkAdd(SEED_PARTS) } catch (e) { console.error('[DB] 种子备件失败:', e) }
+    try { await db.users.bulkAdd(SEED_USERS) } catch (e) { console.error('[DB] 种子用户失败:', e) }
+    localStorage.setItem('mms_seed_version', SEED_VERSION)
+    return
+  }
+
+  if (isPureDemo && seedVersion !== SEED_VERSION) {
+    console.log(`[DB] 演示种子升级 ${seedVersion || '旧版'} → ${SEED_VERSION}，刷新演示数据...`)
+    await db.devices.clear()
+    await db.maintenance_records.clear()
+    await db.spare_parts.clear()
+    await db.devices.bulkAdd(SEED_DEVICES)
+    await db.maintenance_records.bulkAdd(SEED_RECORDS)
+    await db.spare_parts.bulkAdd(SEED_PARTS)
+    localStorage.setItem('mms_seed_version', SEED_VERSION)
+    return
+  }
+
+  // 备件表为空且存在演示设备时补种子备件（v1.2 新表）
+  if ((await db.spare_parts.count()) === 0 && devices.some(d => String(d.id).startsWith('seed-dev-'))) {
+    try { await db.spare_parts.bulkAdd(SEED_PARTS) } catch (e) { console.error('[DB] 种子备件失败:', e) }
+  }
+}
+
 // 首次加载时从 localStorage 迁移数据到 IndexedDB
 async function initMigration() {
   const migratedFlag = localStorage.getItem('mms_migrated_to_indexeddb')
@@ -41,7 +86,7 @@ async function initMigration() {
   // 关键修复：即使标志存在，也要验证数据是否真的迁移成功
   if (migratedFlag) {
     const dbHasData = await db.devices.count() > 0 || await db.maintenance_records.count() > 0
-    if (dbHasData) return
+    if (dbHasData) { await ensureSeed(); return }
     // 标志存在但数据库为空 — 上次迁移可能失败，清除标志重新迁移
     console.warn('[DB] 迁移标志存在但数据库无数据，重新执行迁移...')
     localStorage.removeItem('mms_migrated_to_indexeddb')
@@ -62,17 +107,7 @@ async function initMigration() {
     }
   }
 
-  // 首次启动种子数据：本地数据源（local）下，如果 IndexedDB 全空，自动填充演示数据
-  // 用户在「数据管理」可随时清空、导入、导出，永远可恢复
-  if (!migratedFlag) {
-    const hasAny = (await db.devices.count()) > 0 || (await db.maintenance_records.count()) > 0 || (await db.users.count()) > 0
-    if (!hasAny) {
-      console.log('[DB] 首次启动，填充演示种子数据...')
-      try { await db.devices.bulkAdd(SEED_DEVICES); console.log(`[DB] 设备: 种子 ${SEED_DEVICES.length} 条`) } catch (e) { console.error('[DB] 种子设备失败:', e) }
-      try { await db.maintenance_records.bulkAdd(SEED_RECORDS); console.log(`[DB] 维保记录: 种子 ${SEED_RECORDS.length} 条`) } catch (e) { console.error('[DB] 种子记录失败:', e) }
-      try { await db.users.bulkAdd(SEED_USERS); console.log(`[DB] 用户: 种子 ${SEED_USERS.length} 条`) } catch (e) { console.error('[DB] 种子用户失败:', e) }
-    }
-  }
+  await ensureSeed()
 
   // 初始化默认管理员账号（如果不存在）
   const existingAdmin = await db.users.where('username').equals('admin').first()
@@ -169,7 +204,9 @@ export const database = {
     await db.devices.clear()
     await db.maintenance_records.clear()
     await db.users.clear()
+    await db.spare_parts.clear()
     localStorage.removeItem('mms_migrated_to_indexeddb')
+    localStorage.removeItem('mms_seed_version')
     // 清空后重新初始化默认管理员
     await db.users.add({
       id: 'admin-001',

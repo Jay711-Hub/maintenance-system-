@@ -10,29 +10,30 @@ A generic equipment maintenance management web app: equipment register （设备
 
 **https://jay711-hub.github.io/maintenance-system-/**
 
-The demo runs entirely in your browser (local IndexedDB mode with fictional sample data: 示例工厂A/B and 示例医院A/B/C), so anything you change only affects your own browser. Read-only demo login: username `viewer`, password `change-me-on-first-run`. Seed dates are generated relative to today, so overdue / due-soon / normal distribution and the 12-month trend always look alive.
+The demo runs entirely in your browser (local IndexedDB mode with fictional sample data: 示例工厂A/B and 示例医院A/B/C), so anything you change only affects your own browser. Read-only demo login: username `viewer`, password `change-me-on-first-run`. The curated seed set is deliberately small — 12 devices (6 factory + 6 medical) covering all four annual maintenance states (overdue / in progress / due / done) — with dates generated relative to today so the demo always looks alive.
 
 ## What it does — 系统简介
 
-The platform keeps a register of equipment (owning unit, industry scenario, category, model, serial number, warranty, maintenance frequency and next due date), records every maintenance work order (routine maintenance, fault repair, cost, engineer, attachments), warns before equipment goes overdue, and summarizes completion rate, fault mix and cost in reports. It is designed for a small team sharing one local network: the frontend runs in the browser and the data can live entirely in the browser (IndexedDB) or on a shared PocketBase server on the local network.
+Designed from an equipment-maintenance manager's perspective: the dashboard answers three questions first — what is overdue, what is due within 30 days, and how this month's maintenance completion is tracking — followed by an urgency-sorted pending list. The register shows every device's annual maintenance state (overdue / in progress / due / done) with yearly progress; every fault work order carries fault-occurred and repair-completed timestamps, so MTTR (mean time to repair) and MTBF (mean time between failures, calendar-time basis) are computed from real history, per device and fleet-wide. Weekly/monthly work-order reports and an equipment status table export to CSV for management reporting. It is designed for a small team sharing one local network: the frontend runs in the browser and the data can live entirely in the browser (IndexedDB) or on a shared PocketBase server on the local network.
 
 Sample seed data is included in `src/config.js` so the app opens with demo equipment and work orders; it can be cleared or replaced from the Data Manager page.
 
 ## Features — 功能
 
-- **Dashboard （仪表盘）** — KPI cards (fleet size, overdue, due within 30 days, completion rate, faults, cost), maintenance-status donut, 12-month work-order trend, fault-mix chart, reminder preview, annual plan matrix; one-click scenario switcher （全部 / 工厂设备 / 医疗设备）.
-- **Equipment register （设备台账）** — full CRUD with keyword search, scenario / category / status filters, sorting and pagination.
+- **Dashboard （仪表盘）** — manager's first screen: overdue / due-in-30-days / in-progress counts and this-month completion rate, an urgency-sorted pending list, a 6-month work-order trend and the annual-state distribution (two charts only, by design); one-click scenario switcher （全部 / 工厂设备 / 医疗设备）.
+- **Equipment register （设备台账）** — every device with its annual maintenance state badge （已逾期/维保中/待维保/已完成）, yearly progress (done/planned), status tabs, search and scenario filter; card list on mobile.
+- **Repair history （维修履历）** — all work orders filterable by device / type / status / date range / keyword, with MTTR/MTBF and cost summary that follows the filter; exports weekly report, monthly report and equipment status table as CSV.
 - **Due reminders （到期提醒中心）** — severity tiers (overdue / due in 7 days / due in 30 days / normal), filterable list, CSV export of the reminder list; overdue count badge in the sidebar.
-- **Statistics （维保统计）** — completion rate, yearly work orders, fault categories, per-unit and per-category breakdowns, cost summary, work-order CSV export.
+- **Statistics （维保统计）** — yearly completion rate, fleet MTTR/MTBF, fault categories, per-device reliability & cost table, per-unit breakdown, equipment-status CSV export.
 - **Global search （全局搜索）** — top-bar search across equipment and work orders with grouped results.
-- **Maintenance work orders （维保工单）** — full CRUD per device, fault-repair vs. routine-maintenance types, problem notes, spare-parts usage, attachment upload, automatic next-due-date calculation, history timeline on the device page.
+- **Maintenance work orders （维保工单）** — full CRUD per device, routine vs. fault-repair types, work-order status （已完成/进行中）, fault-occurred / repair-completed timestamps with live downtime readout, spare-parts consumption picked from inventory (stock auto-deducted on save, delta-adjusted on edit), cost, attachments, automatic next-due-date calculation, history timeline with downtime and parts on the device page.
 - **Annual plan matrix （年度维保计划）** — a year view of the maintenance plan per device.
-- **Spare parts （备件消耗）** — track spare-parts usage linked to maintenance work.
+- **Spare parts （备件管理）** — lightweight parts list + inventory with safety-stock alerts and consumption rollup, sized for small/mid-size companies without an ERP (large enterprises would integrate their ERP inventory instead); work-order consumption deducts stock automatically.
 - **Three roles （三级权限）** — `admin` (full access, user management, operation logs), `engineer` (edit devices and records, no delete), `viewer` (read-only viewing and export). Enforced by route guards, menu visibility, and button visibility.
 - **Data manager （数据管理）** — JSON import / export for backup and migration between machines.
 - **Excel / CSV export （导出）** — maintenance records to `.xlsx` (SheetJS) and CSV (UTF-8 BOM, opens cleanly in Excel).
 - **Operation logs （操作日志）** — CRUD actions are automatically logged and viewable by admins.
-- **PWA / offline （离线）** — installable PWA with a service worker for offline caching; responsive layout for phones (768px breakpoint, floating sidebar drawer on mobile).
+- **PWA / offline （离线）** — installable PWA with a service worker for offline caching; genuinely responsive layout (768px breakpoint: decision cards stack 2-up, tables become card lists, sidebar drawer on mobile). Restrained color discipline: alert colors only for overdue / due / low-stock states.
 - **Two data sources （双数据源）** — `local` mode (pure browser IndexedDB via Dexie, works out of the box) or `pocketbase` mode (shared PocketBase server). Switch with one line in `src/config.js`; no view or API changes needed. A `remote` mode is reserved but not implemented.
 - **Tests （测试）** — Vitest + jsdom + fake-indexeddb, covering date/maintenance logic, analytics aggregation, seed data and the data-source layer. Tests live in `tests/`.
 
@@ -105,11 +106,14 @@ src/
 │   ├── AppLayout.vue         # main layout (responsive sidebar + permission menu)
 │   └── RecordExportCard.vue  # record export card
 ├── views/                    # Dashboard, DeviceList/Form/Detail, MaintenanceForm,
-│                             # SpareParts, AnnualMatrix, DataManager, UserManager,
-│                             # OperationLog, Login
+│                             # History, SpareParts, Statistics, Reminders,
+│                             # AnnualMatrix, DataManager, UserManager, OperationLog, Login
 ├── router/index.js           # hash router + role guards
 ├── stores/user.js            # user state + permission helpers
-└── utils/maintenance.js      # maintenance-date helpers
+├── styles.css                # v1.2 design system (tokens, badges, card lists)
+├── composables.js            # useIsMobile / CSV download
+└── utils/                    # maintenance.js (dates) + analytics.js (manager metrics:
+                              # annual states, MTTR/MTBF, completion, reports)
 pb/
 └── pb_migrations/            # PocketBase collection migrations (JS only, no data)
 tests/                       # Vitest specs (datasource, maintenance, smoke, utils)

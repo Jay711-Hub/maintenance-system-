@@ -56,10 +56,16 @@ const routes = [
         meta: { title: '编辑维保记录', roles: ['admin', 'engineer'] }
       },
       {
+        path: 'history',
+        name: 'History',
+        component: () => import('../views/History.vue'),
+        meta: { title: '维修履历' }
+      },
+      {
         path: 'spare-parts',
         name: 'SpareParts',
         component: () => import('../views/SpareParts.vue'),
-        meta: { title: '备件消耗', roles: ['admin', 'engineer'] }
+        meta: { title: '备件管理' }
       },
       {
         path: 'annual-matrix',

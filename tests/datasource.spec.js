@@ -271,7 +271,7 @@ describe('数据管理', () => {
     await ds.addDevice({ id: 'd1', hospitalName: 'H1', machineCode: 'M1' })
     await ds.addRecord({ id: 'r1', deviceId: 'd1', deviceName: 'H1-M1', maintenanceDate: '2026-01-01', title: 'T1', content: '{}', engineer: 'E1' })
     const summary = await ds.getDataSummary()
-    expect(summary).toHaveLength(3)
+    expect(summary).toHaveLength(4)
     expect(summary[0]).toEqual({ label: '设备', count: 1 })
     expect(summary[1]).toEqual({ label: '维保记录', count: 1 })
   })
@@ -295,5 +295,34 @@ describe('数据管理', () => {
     expect(results[0]).toEqual({ table: '设备', count: 1 })
     const device = await ds.getDeviceById('import-1')
     expect(device.hospitalName).toBe('导入医院')
+  })
+})
+
+
+// ==================== 备件库存 ====================
+describe('备件库存', () => {
+  it('新增/查询/更新/删除备件', async () => {
+    const part = await ds.addPart({ name: '滤芯', spec: 'A型', unit: '个', stock: 10, safetyStock: 3, unitPrice: 120, location: '柜1' })
+    expect(part.id).toBeDefined()
+    expect(await ds.getParts()).toHaveLength(1)
+    const updated = await ds.updatePart(part.id, { stock: 8 })
+    expect(updated.stock).toBe(8)
+    await ds.deletePart(part.id)
+    expect(await ds.getParts()).toHaveLength(0)
+  })
+
+  it('工单消耗扣减库存，负数回补，未建档不调整', async () => {
+    await ds.addPart({ id: 'p1', name: '密封圈套件', spec: '专用', stock: 5, safetyStock: 2, unitPrice: 260 })
+    const n = await ds.adjustPartsStock([
+      { name: '密封圈套件', spec: '专用', qty: 2 },
+      { name: '未建档备件', spec: '', qty: 1 }
+    ])
+    expect(n).toBe(1)
+    expect((await ds.getParts())[0].stock).toBe(3)
+    await ds.adjustPartsStock([{ name: '密封圈套件', spec: '专用', qty: -1 }])
+    expect((await ds.getParts())[0].stock).toBe(4)
+    // 扣减不超过库存下限 0
+    await ds.adjustPartsStock([{ name: '密封圈套件', spec: '专用', qty: 99 }])
+    expect((await ds.getParts())[0].stock).toBe(0)
   })
 })

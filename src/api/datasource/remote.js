@@ -32,3 +32,10 @@ export const changePassword = NOT_IMPLEMENTED
 export const getDataSummary = NOT_IMPLEMENTED
 export const exportAllData = NOT_IMPLEMENTED
 export const importData = NOT_IMPLEMENTED
+
+export const getParts = NOT_IMPLEMENTED
+export const addPart = NOT_IMPLEMENTED
+export const updatePart = NOT_IMPLEMENTED
+export const deletePart = NOT_IMPLEMENTED
+export const adjustPartsStock = NOT_IMPLEMENTED
+export const getLogs = NOT_IMPLEMENTED

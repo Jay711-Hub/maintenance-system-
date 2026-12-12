@@ -23,6 +23,27 @@
           </el-radio-group>
         </el-form-item>
 
+        <el-form-item label="工单状态">
+          <el-radio-group v-model="form.status">
+            <el-radio value="已完成">已完成</el-radio>
+            <el-radio value="进行中">进行中</el-radio>
+          </el-radio-group>
+          <span class="field-hint">进行中工单会使设备在台账显示「维保中」</span>
+        </el-form-item>
+
+        <!-- 故障维修：故障发生/修复完成时间（MTTR/MTBF 计算依据） -->
+        <template v-if="form.recordType === '故障维修'">
+          <el-form-item label="故障发生时间">
+            <el-date-picker v-model="form.faultAt" type="datetime" placeholder="故障发生时刻"
+              value-format="YYYY-MM-DDTHH:mm:ss" class="form-field" />
+          </el-form-item>
+          <el-form-item label="修复完成时间">
+            <el-date-picker v-model="form.repairedAt" type="datetime" placeholder="修复完成时刻（进行中可留空）"
+              value-format="YYYY-MM-DDTHH:mm:ss" class="form-field" :disabled="form.status === '进行中'" />
+            <span v-if="downtimeText" class="field-hint">{{ downtimeText }}</span>
+          </el-form-item>
+        </template>
+
         <!-- 定期保养：现场异常问题点（维保过程中发现的问题） -->
         <el-form-item label="现场异常问题点" v-if="form.recordType === '定期保养'">
           <el-radio-group v-model="hasIssue" style="margin-bottom: 12px">
@@ -68,9 +89,11 @@
           <el-form-item label="备件消耗">
             <div class="parts-section">
               <el-table :data="parts" border size="small" style="width: 100%">
-                <el-table-column label="备件名称" min-width="160">
+                <el-table-column label="备件名称" min-width="170">
                   <template #default="{ row }">
-                    <el-input v-model="row.name" placeholder="如：滤芯 / 密封圈" size="small" />
+                    <el-autocomplete v-model="row.name" :fetch-suggestions="partSuggestions"
+                      placeholder="从库存选择或手填" size="small" style="width: 100%"
+                      @select="item => onPartSelect(row, item)" />
                   </template>
                 </el-table-column>
                 <el-table-column label="规格" min-width="120">
@@ -103,11 +126,16 @@
                 <el-icon><Plus /></el-icon> 添加备件
               </el-button>
               <div class="parts-total" v-if="parts.length">
-                合计：<strong>¥{{ partsTotal.toFixed(2) }}</strong>
+                备件合计：<strong>¥{{ partsTotal.toFixed(2) }}</strong><span class="field-hint">已建档备件保存时自动扣减库存</span>
               </div>
             </div>
           </el-form-item>
         </template>
+
+        <el-form-item label="工单费用(¥)">
+          <el-input-number v-model="form.cost" :min="0" :precision="2" class="form-field" />
+          <span class="field-hint">人工/外协等费用，备件金额另行统计</span>
+        </el-form-item>
 
         <el-form-item label="工程师">
           <el-select v-model="form.engineer" class="form-field" filterable allow-create>
@@ -155,6 +183,8 @@ import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { addRecord, updateRecord, getRecordById, getRecordsByDevice } from '../api/maintenance'
 import { getDeviceById, updateDevice } from '../api/devices'
+import { getParts, adjustPartsStock } from '../api/parts'
+import { parseParts as parsePartsJson } from '../utils/analytics'
 import { calcNextMaintenanceDate, getLastMaintenanceDate } from '../utils/maintenance'
 import { Upload, Document, Plus } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -167,6 +197,7 @@ const saving = ref(false)
 const previewFiles = ref([])
 const isEdit = computed(() => !!route.params.recordId)
 const hasIssue = ref(false)
+const originalParts = ref([])
 const issues = ref([])
 const isMobile = ref(false)
 
@@ -181,6 +212,10 @@ const form = reactive({
   attachments: [],
   recordType: '定期保养',
   faultDesc: '',
+  status: '已完成',
+  faultAt: '',
+  repairedAt: '',
+  cost: 0,
   parts: []
 })
 
@@ -195,12 +230,45 @@ const partsTotal = computed(() =>
   parts.value.reduce((sum, p) => sum + (Number(p.qty) || 0) * (Number(p.price) || 0), 0)
 )
 
+const inventory = ref([])
+function partSuggestions(query, cb) {
+  const q = String(query || '').trim().toLowerCase()
+  const list = inventory.value
+    .filter(p => !q || p.name.toLowerCase().includes(q) || (p.spec || '').toLowerCase().includes(q))
+    .map(p => ({ value: p.name, spec: p.spec || '', price: p.unitPrice || 0, stock: p.stock }))
+  cb(list)
+}
+function onPartSelect(row, item) {
+  row.name = item.value
+  row.spec = item.spec
+  row.price = item.price
+}
+const downtimeText = computed(() => {
+  if (!form.faultAt || !form.repairedAt) return ''
+  const h = (new Date(form.repairedAt) - new Date(form.faultAt)) / 3600000
+  if (!(h >= 0)) return '修复时间早于故障时间，请检查'
+  return `停机时长 ${Math.round(h * 10) / 10} 小时`
+})
+
 function addPartRow() {
   parts.value.push({ name: '', spec: '', qty: 1, price: 0 })
 }
 
 function removePartRow(idx) {
   parts.value.splice(idx, 1)
+}
+
+// 编辑工单时库存按差额调整：新消耗 - 原消耗（负数表示回补）
+function stockDelta(oldParts, newParts) {
+  const key = p => `${p.name}||${p.spec || ''}`
+  const map = new Map()
+  ;(oldParts || []).forEach(p => map.set(key(p), { name: p.name, spec: p.spec || '', qty: -(Number(p.qty) || 0) }))
+  ;(newParts || []).forEach(p => {
+    const k = key(p)
+    if (map.has(k)) map.get(k).qty += Number(p.qty) || 0
+    else map.set(k, { name: p.name, spec: p.spec || '', qty: Number(p.qty) || 0 })
+  })
+  return [...map.values()].filter(d => d.qty !== 0)
 }
 
 function buildParts() {
@@ -304,6 +372,7 @@ function removeFile(idx) {
 
 onMounted(async () => {
   checkMobile()
+  try { inventory.value = await getParts() } catch { inventory.value = [] }
   window.addEventListener('resize', checkMobile)
   if (isEdit.value) {
     const record = await getRecordById(route.params.recordId)
@@ -312,6 +381,11 @@ onMounted(async () => {
       form.engineer = record.engineer || '屈小杰'
       form.recordType = record.recordType === '现场保修' ? '故障维修' : (record.recordType || '定期保养')
       form.faultDesc = record.faultDesc || ''
+      form.status = record.status || '已完成'
+      form.faultAt = record.faultAt || ''
+      form.repairedAt = record.repairedAt || ''
+      form.cost = Number(record.cost) || 0
+      originalParts.value = parsePartsJson(record.parts)
       parseContent(record.content)
       parseParts(record.parts)
       if (record.attachments) {
@@ -337,17 +411,22 @@ async function doSave() {
       engineer: form.engineer,
       recordType: form.recordType,
       faultDesc: form.faultDesc || '',
+      status: form.status,
+      faultAt: form.recordType === '故障维修' ? form.faultAt : '',
+      repairedAt: form.recordType === '故障维修' && form.status !== '进行中' ? form.repairedAt : '',
+      cost: Number(form.cost) || 0,
       parts: buildParts(),
       attachments: previewFiles.value.map(({ name, type, data }) => ({ name, type, data }))
     }
     await updateRecord(route.params.recordId, updates)
+    await adjustPartsStock(stockDelta(originalParts.value, parsePartsJson(updates.parts)))
 
-    const device = await getDeviceById(deviceId)
-    const updatedRecords = await getRecordsByDevice(deviceId)
-    const lastDate = getLastMaintenanceDate(updatedRecords)
-    const nextDate = calcNextMaintenanceDate(lastDate, device?.frequency)
-    if (nextDate) {
-      await updateDevice(deviceId, { nextMaintenanceDate: nextDate })
+    if (form.status !== '进行中') {
+      const device = await getDeviceById(deviceId)
+      const updatedRecords = await getRecordsByDevice(deviceId)
+      const lastDate = getLastMaintenanceDate(updatedRecords.filter(r => r.status !== '进行中'))
+      const nextDate = calcNextMaintenanceDate(lastDate, device?.frequency)
+      if (nextDate) await updateDevice(deviceId, { nextMaintenanceDate: nextDate })
     }
 
     ElMessage.success('维保记录修改成功！')
@@ -356,27 +435,33 @@ async function doSave() {
 
     const record = {
       deviceId,
-      deviceName: device?.hospitalName || '',
+      deviceName: device ? `${device.hospitalName} / ${device.machineCode}` : '',
       maintenanceDate: form.maintenanceDate,
       title: genTitle(),
       content: form.content,
       engineer: form.engineer,
       recordType: form.recordType,
       faultDesc: form.faultDesc || '',
+      status: form.status,
+      faultAt: form.recordType === '故障维修' ? form.faultAt : '',
+      repairedAt: form.recordType === '故障维修' && form.status !== '进行中' ? form.repairedAt : '',
+      cost: Number(form.cost) || 0,
       parts: buildParts(),
       attachments: previewFiles.value.map(({ name, type, data }) => ({ name, type, data }))
     }
 
     await addRecord(record)
+    await adjustPartsStock(parsePartsJson(record.parts))
 
-    const updatedRecords = await getRecordsByDevice(deviceId)
-    const lastDate = getLastMaintenanceDate(updatedRecords)
-    const nextDate = calcNextMaintenanceDate(lastDate, device?.frequency)
-    if (nextDate) {
-      await updateDevice(deviceId, { nextMaintenanceDate: nextDate })
+    if (form.status !== '进行中') {
+      const updatedRecords = await getRecordsByDevice(deviceId)
+      const lastDate = getLastMaintenanceDate(updatedRecords.filter(r => r.status !== '进行中'))
+      const nextDate = calcNextMaintenanceDate(lastDate, device?.frequency)
+      if (nextDate) await updateDevice(deviceId, { nextMaintenanceDate: nextDate })
+      ElMessage.success('维保记录添加成功！下次维保日期已自动更新')
+    } else {
+      ElMessage.success('进行中工单已创建，设备状态显示为「维保中」')
     }
-
-    ElMessage.success('维保记录添加成功！下次维保日期已自动更新')
   }
 
   router.push(`/devices/${deviceId}`)
@@ -451,7 +536,7 @@ async function handleSave() {
   color: #606266;
 }
 .parts-total strong {
-  color: #f56c6c;
+  color: var(--ink);
   font-size: 16px;
 }
 .upload-area {
@@ -483,7 +568,12 @@ async function handleSave() {
   font-size: 12px;
 }
 .form-field {
-  width: 240px;
+  width: 260px;
+}
+.field-hint {
+  font-size: 12px;
+  color: #909399;
+  margin-left: 10px;
 }
 
 @media (max-width: 767px) {

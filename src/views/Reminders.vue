@@ -1,5 +1,5 @@
 <template>
-  <div class="reminders">
+  <div class="page">
     <div class="page-head">
       <div>
         <h2>到期提醒中心</h2>
@@ -26,7 +26,7 @@
         <el-input v-model="keyword" placeholder="搜索设备代号 / 所属单位 / 型号" :prefix-icon="Search" clearable class="search" />
         <el-button :icon="Download" @click="exportCsv">导出提醒清单 CSV</el-button>
       </div>
-      <el-table :data="paged" stripe size="default" empty-text="暂无符合条件的提醒" @row-click="goDevice" class="clickable">
+      <el-table v-if="!isMobile" :data="paged" empty-text="暂无符合条件的提醒" @row-click="goDevice" class="clickable">
         <el-table-column label="预警级别" width="128">
           <template #default="{ row }">
             <el-tag :type="LEVEL_META[row._reminder.level].tag" effect="dark" size="small">{{ row._reminder.label }}</el-tag>
@@ -42,6 +42,16 @@
         <el-table-column prop="frequency" label="保养频次" width="96" />
         <el-table-column prop="nextMaintenanceDate" label="下次维保日期" width="126" sortable />
       </el-table>
+      <div v-else class="list-rows">
+        <div v-for="d in paged" :key="d.id" class="list-row" @click="goDevice(d)">
+          <div class="main">
+            <div class="title">{{ d.machineCode }} · {{ d.modelConfig }}</div>
+            <div class="sub">{{ d.hospitalName }} · 下次维保 {{ d.nextMaintenanceDate || '未设置' }}</div>
+          </div>
+          <el-tag :type="LEVEL_META[d._reminder.level].tag" effect="plain" size="small">{{ d._reminder.label }}</el-tag>
+        </div>
+        <div v-if="!paged.length" class="empty-note">暂无符合条件的提醒</div>
+      </div>
       <el-pagination
         v-if="filtered.length > pageSize"
         v-model:current-page="page" :page-size="pageSize" :total="filtered.length"
@@ -58,8 +68,10 @@ import { Search, Download } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { getDevices } from '../api/devices'
 import { buildReminders, statusDistribution, filterByIndustry, industryOf, LEVEL_META, toCsv } from '../utils/analytics'
+import { useIsMobile } from '../composables'
 
 const router = useRouter()
+const isMobile = useIsMobile()
 const devices = ref([])
 const industry = ref('全部')
 const levelFilter = ref('')
@@ -112,23 +124,17 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.reminders { display: flex; flex-direction: column; gap: 14px; }
-.page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
-.page-head h2 { font-size: 20px; font-weight: 650; color: #1f2d3d; margin: 0; }
-.page-head p { font-size: 13px; color: #909399; margin: 5px 0 0; }
 .level-cards > .el-col { margin-bottom: 2px; }
 .level-card {
-  background: #fff; border: 1px solid #eef1f6; border-top: 3px solid var(--c);
+  background: #fff; border: 1px solid var(--line);
   border-radius: 12px; padding: 14px 16px; cursor: pointer;
-  box-shadow: 0 1px 4px rgba(31,45,61,.05); transition: box-shadow .15s ease;
+  box-shadow: var(--shadow); transition: border-color .15s ease;
 }
-.level-card:hover, .level-card.active { box-shadow: 0 6px 16px rgba(31,45,61,.1); }
+.level-card:hover { border-color: #cfd9e6; }
 .level-card.active { outline: 2px solid var(--c); outline-offset: -2px; }
-.level-count { font-size: 26px; font-weight: 700; color: var(--c); line-height: 1.1; font-variant-numeric: tabular-nums; }
-.level-label { font-size: 12.5px; color: #909399; margin-top: 3px; }
-.panel { background: #fff; border-radius: 12px; padding: 16px 18px; border: 1px solid #eef1f6; box-shadow: 0 1px 4px rgba(31,45,61,.05); }
+.level-count { font-size: 26px; font-weight: 700; color: var(--ink); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.level-label { font-size: 12.5px; color: var(--ink-3); margin-top: 3px; }
 .panel-tools { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
 .search { width: 320px; max-width: 100%; }
-.clickable :deep(.el-table__row) { cursor: pointer; }
-.pager { margin-top: 14px; justify-content: flex-end; }
+@media (max-width: 767px) { .search { width: 100%; } }
 </style>

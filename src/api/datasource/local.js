@@ -4,6 +4,7 @@ import { database } from '../db'
 const devicesCol = database.collection('devices')
 const recordsCol = database.collection('maintenance_records')
 const usersCol = database.collection('users')
+const partsCol = database.collection('spare_parts')
 
 // 历史脏值归一：现场保修→故障维修（两类制），读取时归并，底层 IndexedDB 不改
 const RECORD_TYPE_ALIAS = { '现场保修': '故障维修', '定期维保': '定期保养' }
@@ -124,13 +125,14 @@ export async function getDataSummary() {
   return [
     { label: '设备', count: await devicesCol.count() },
     { label: '维保记录', count: await recordsCol.count() },
+    { label: '备件', count: await partsCol.count() },
     { label: '用户', count: await usersCol.count() }
   ]
 }
 
 export async function exportAllData() {
   const data = { version: '1.0', exportedAt: new Date().toISOString(), tables: {} }
-  for (const [name, col] of [['devices', devicesCol], ['maintenance_records', recordsCol], ['users', usersCol]]) {
+  for (const [name, col] of [['devices', devicesCol], ['maintenance_records', recordsCol], ['spare_parts', partsCol], ['users', usersCol]]) {
     data.tables[name] = await col.getAll()
   }
   return data
@@ -138,9 +140,9 @@ export async function exportAllData() {
 
 export async function importData(tables) {
   const results = []
-  const names = ['devices', 'maintenance_records', 'users']
-  const cols = [devicesCol, recordsCol, usersCol]
-  const labels = ['设备', '维保记录', '用户']
+  const names = ['devices', 'maintenance_records', 'spare_parts', 'users']
+  const cols = [devicesCol, recordsCol, partsCol, usersCol]
+  const labels = ['设备', '维保记录', '备件', '用户']
 
   for (let i = 0; i < names.length; i++) {
     const records = tables[names[i]] || []
@@ -152,6 +154,34 @@ export async function importData(tables) {
     results.push({ table: labels[i], count: records.length })
   }
   return results
+}
+
+
+// --- 备件库存（轻量模块：清单/库存/安全库存；工单消耗保存时扣减） ---
+export function getParts() { return partsCol.getAll() }
+export function addPart(data) { return partsCol.add(data) }
+export function updatePart(id, data) { return partsCol.update(id, data) }
+export function deletePart(id) { return partsCol.remove(id) }
+
+/**
+ * 按工单备件消耗调整库存：deltaList = [{name, spec, qty}]，qty 为正表示消耗（扣减），
+ * 为负表示回补。按名称+规格匹配库存项；未建档的备件只记消耗、不动库存。
+ * 返回实际调整的库存项数。
+ */
+export async function adjustPartsStock(deltaList) {
+  const all = await partsCol.getAll()
+  let adjusted = 0
+  for (const d of deltaList || []) {
+    const qty = Number(d.qty) || 0
+    if (!qty || !d.name) continue
+    const item = all.find(p => p.name === d.name.trim() && (p.spec || '') === (d.spec || '').trim())
+    if (!item) continue
+    const next = Math.max(0, (Number(item.stock) || 0) - qty)
+    await partsCol.update(item.id, { stock: next })
+    item.stock = next
+    adjusted++
+  }
+  return adjusted
 }
 
 // --- 操作日志 ---

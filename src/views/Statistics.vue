@@ -1,9 +1,9 @@
 <template>
-  <div class="statistics">
+  <div class="page">
     <div class="page-head">
       <div>
         <h2>维保统计报表</h2>
-        <p>完成率、故障构成、单位与类别分布一目了然；工单明细可一键导出 CSV 汇报。</p>
+        <p>完成率、可靠性（MTTR/MTBF）、故障构成与单台成本——管理者月度汇报口径。</p>
       </div>
       <div class="head-actions">
         <el-radio-group v-model="industry">
@@ -11,106 +11,160 @@
           <el-radio-button value="工厂设备">工厂设备</el-radio-button>
           <el-radio-button value="医疗设备">医疗设备</el-radio-button>
         </el-radio-group>
-        <el-button type="primary" :icon="Download" @click="exportRecords">导出工单 CSV</el-button>
+        <el-button type="primary" :icon="Download" @click="exportStatus">导出设备状态表</el-button>
+      </div>
+    </div>
+
+    <div class="metric-strip">
+      <div class="metric">
+        <div class="v">{{ kpi.completionRate }}<small>%</small></div>
+        <div class="k">本年定期维保完成率（{{ kpi.doneTot }}/{{ kpi.planTot }} 个保养月）</div>
+      </div>
+      <div class="metric">
+        <div class="v">{{ rel.mttrHours === null ? '—' : rel.mttrHours }}<small v-if="rel.mttrHours !== null">小时</small></div>
+        <div class="k"><span class="en">MTTR</span> 平均修复时间 · 累计停机 {{ rel.downtimeHours }} 小时</div>
+      </div>
+      <div class="metric">
+        <div class="v">{{ rel.mtbfDays === null ? '暂无故障' : rel.mtbfDays }}<small v-if="rel.mtbfDays !== null">天</small></div>
+        <div class="k"><span class="en">MTBF</span> 平均故障间隔（日历时间口径）</div>
+      </div>
+      <div class="metric">
+        <div class="v">¥{{ totalCost.toLocaleString() }}</div>
+        <div class="k">累计维保成本（工单 + 备件）· 故障 {{ rel.faultCount }} 次</div>
       </div>
     </div>
 
     <el-row :gutter="14">
-      <el-col v-for="card in kpiCards" :key="card.label" :xs="12" :sm="6">
-        <div class="kpi-card" :style="{ '--c': card.color }">
-          <div class="kpi-value">{{ card.value }}<span class="kpi-unit">{{ card.unit }}</span></div>
-          <div class="kpi-label">{{ card.label }}</div>
-          <div class="kpi-note">{{ card.note }}</div>
-        </div>
-      </el-col>
-    </el-row>
-
-    <el-row :gutter="14">
       <el-col :xs="24" :lg="14">
-        <div class="panel">
+        <div class="panel chart-panel">
           <div class="panel-head"><h3>近 12 个月维保工单趋势</h3></div>
           <TrendBarChart :data="trend" />
         </div>
       </el-col>
       <el-col :xs="24" :lg="10">
-        <div class="panel">
-          <div class="panel-head"><h3>设备类别分布</h3></div>
-          <HBarChart :data="byCategory" />
+        <div class="panel chart-panel">
+          <div class="panel-head"><h3>故障类型构成</h3></div>
+          <HBarChart :data="faults" :colors="faultColors" />
+          <p class="panel-foot">按故障描述关键词归类，用于定位共性问题与备件储备。</p>
         </div>
       </el-col>
     </el-row>
 
-    <el-row :gutter="14">
-      <el-col :xs="24" :lg="10">
-        <div class="panel">
-          <div class="panel-head"><h3>故障类型构成</h3></div>
-          <HBarChart :data="faults" :colors="['#f56c6c', '#e6a23c', '#a855f7', '#409eff', '#67c23a', '#909399']" />
+    <!-- 单台设备可靠性与成本 -->
+    <div class="panel">
+      <div class="panel-head">
+        <h3>单台设备可靠性与成本</h3>
+        <span class="hint">点击行查看设备履历</span>
+      </div>
+      <el-table v-if="!isMobile" :data="deviceRows" empty-text="暂无数据" @row-click="goDevice" class="clickable">
+        <el-table-column label="年度状态" width="104">
+          <template #default="{ row }"><span class="status-badge" :class="row._status.key">{{ row._status.label }}</span></template>
+        </el-table-column>
+        <el-table-column label="设备" min-width="190" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.machineCode }} · {{ row.modelConfig }}</template>
+        </el-table-column>
+        <el-table-column prop="hospitalName" label="所属单位" min-width="140" show-overflow-tooltip />
+        <el-table-column label="故障" width="76" align="center">
+          <template #default="{ row }"><span class="num-tab">{{ row._rel.faultCount }} 次</span></template>
+        </el-table-column>
+        <el-table-column label="MTTR" width="104" align="right">
+          <template #default="{ row }"><span class="num-tab">{{ row._rel.mttrHours === null ? '—' : row._rel.mttrHours + ' 小时' }}</span></template>
+        </el-table-column>
+        <el-table-column label="MTBF" width="104" align="right">
+          <template #default="{ row }"><span class="num-tab">{{ row._rel.mtbfDays === null ? '暂无故障' : row._rel.mtbfDays + ' 天' }}</span></template>
+        </el-table-column>
+        <el-table-column label="备件消耗" width="112" align="right">
+          <template #default="{ row }"><span class="num-tab">¥{{ row._cost.partsCost.toLocaleString() }}</span></template>
+        </el-table-column>
+        <el-table-column label="总成本" width="112" align="right">
+          <template #default="{ row }"><b class="num-tab">¥{{ (row._cost.recordCost + row._cost.partsCost).toLocaleString() }}</b></template>
+        </el-table-column>
+      </el-table>
+      <div v-else class="list-rows">
+        <div v-for="row in deviceRows" :key="row.id" class="list-row" @click="goDevice(row)">
+          <div class="main">
+            <div class="title">{{ row.machineCode }} · {{ row.modelConfig }}</div>
+            <div class="sub">
+              故障 {{ row._rel.faultCount }} 次
+              <template v-if="row._rel.mttrHours !== null"> · MTTR {{ row._rel.mttrHours }} 小时</template>
+              <template v-if="row._rel.mtbfDays !== null"> · MTBF {{ row._rel.mtbfDays }} 天</template>
+            </div>
+          </div>
+          <div class="side">
+            <span class="status-badge" :class="row._status.key">{{ row._status.label }}</span>
+            <div class="sub num-tab" style="margin-top: 4px">¥{{ (row._cost.recordCost + row._cost.partsCost).toLocaleString() }}</div>
+          </div>
         </div>
-      </el-col>
-      <el-col :xs="24" :lg="14">
-        <div class="panel">
-          <div class="panel-head"><h3>按所属单位汇总</h3></div>
-          <el-table :data="byUnit" stripe size="small" empty-text="暂无数据">
-            <el-table-column prop="hospital" label="所属单位" min-width="160" show-overflow-tooltip />
-            <el-table-column prop="devices" label="设备数" width="80" align="center" />
-            <el-table-column label="逾期" width="76" align="center">
-              <template #default="{ row }">
-                <el-tag v-if="row.overdue" type="danger" size="small" effect="plain">{{ row.overdue }}</el-tag>
-                <span v-else class="muted">0</span>
-              </template>
-            </el-table-column>
-            <el-table-column prop="records" label="工单数" width="80" align="center" />
-            <el-table-column prop="faults" label="故障数" width="80" align="center" />
-            <el-table-column label="维保费用" width="120" align="right">
-              <template #default="{ row }">¥{{ row.cost.toLocaleString() }}</template>
-            </el-table-column>
-          </el-table>
-        </div>
-      </el-col>
-    </el-row>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>按所属单位汇总</h3></div>
+      <el-table :data="byUnit" size="small" empty-text="暂无数据">
+        <el-table-column prop="hospital" label="所属单位" min-width="160" show-overflow-tooltip />
+        <el-table-column prop="devices" label="设备数" width="80" align="center" />
+        <el-table-column label="逾期" width="76" align="center">
+          <template #default="{ row }">
+            <span v-if="row.overdue" class="overdue-num">{{ row.overdue }}</span>
+            <span v-else class="muted">0</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="records" label="工单数" width="80" align="center" />
+        <el-table-column prop="faults" label="故障数" width="80" align="center" />
+        <el-table-column label="工单费用" width="120" align="right">
+          <template #default="{ row }"><span class="num-tab">¥{{ row.cost.toLocaleString() }}</span></template>
+        </el-table-column>
+      </el-table>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { Download } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { getDevices } from '../api/devices'
 import { getAllRecords } from '../api/maintenance'
 import {
-  summarize, monthlyTrend, faultBreakdown, hospitalBreakdown,
-  groupCount, filterByIndustry, recordsToCsv
+  summarize, monthlyTrend, faultBreakdown, hospitalBreakdown, filterByIndustry,
+  reliability, deviceCostSummary, annualStatus, deviceStatusToCsv, fmtLocalDate
 } from '../utils/analytics'
+import { useIsMobile, downloadCsv } from '../composables'
 import TrendBarChart from '../components/charts/TrendBarChart.vue'
 import HBarChart from '../components/charts/HBarChart.vue'
 
+const router = useRouter()
+const isMobile = useIsMobile()
 const devices = ref([])
 const allRecords = ref([])
 const industry = ref('全部')
+const faultColors = ['#c25e5e', '#d9a05b', '#8db4e2', '#7fb69e', '#a8b3c2', '#c9ced6']
 
 const view = computed(() => filterByIndustry(devices.value, allRecords.value, industry.value))
 const kpi = computed(() => summarize(view.value.devices, view.value.records))
+const rel = computed(() => reliability(view.value.devices, view.value.records))
+const totalCost = computed(() => {
+  const c = deviceCostSummary(view.value.records)
+  return c.recordCost + c.partsCost
+})
 const trend = computed(() => monthlyTrend(view.value.records, 12))
 const faults = computed(() => faultBreakdown(view.value.records))
-const byCategory = computed(() => groupCount(view.value.devices, d => d.category))
 const byUnit = computed(() => hospitalBreakdown(view.value.devices, view.value.records))
+const deviceRows = computed(() =>
+  view.value.devices
+    .map(d => {
+      const recs = view.value.records.filter(r => r.deviceId === d.id)
+      return { ...d, _status: annualStatus(d, recs), _rel: reliability([d], recs), _cost: deviceCostSummary(recs) }
+    })
+    .sort((a, b) => (b._cost.recordCost + b._cost.partsCost) - (a._cost.recordCost + a._cost.partsCost))
+)
 
-const kpiCards = computed(() => [
-  { label: '定期维保完成率', value: kpi.value.completionRate, unit: '%', color: '#67c23a', note: `本年计划 ${kpi.value.planTot} 个保养月 · 已完成 ${kpi.value.doneTot}` },
-  { label: '本年维保工单', value: kpi.value.yearRecords, unit: '条', color: '#409eff', note: `累计工单 ${kpi.value.totalRecords} 条` },
-  { label: '故障维修次数', value: kpi.value.faultCount, unit: '次', color: '#f56c6c', note: `台均故障 ${kpi.value.totalDevices ? (kpi.value.faultCount / kpi.value.totalDevices).toFixed(1) : 0} 次` },
-  { label: '维保费用合计', value: '¥' + kpi.value.totalCost.toLocaleString(), unit: '', color: '#14b8a6', note: `单均 ¥${kpi.value.avgCost.toLocaleString()}` }
-])
+function goDevice(row) { router.push(`/devices/${row.id}`) }
 
-function exportRecords() {
-  const csv = recordsToCsv(view.value.records, view.value.devices)
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `维保工单_${industry.value}_${new Date().toISOString().slice(0, 10)}.csv`
-  a.click()
-  URL.revokeObjectURL(url)
-  ElMessage.success(`已导出 ${view.value.records.length} 条工单`)
+function exportStatus() {
+  downloadCsv(deviceStatusToCsv(view.value.devices, view.value.records), `设备状态表_${fmtLocalDate(new Date())}.csv`)
+  ElMessage.success(`已导出设备状态表：${view.value.devices.length} 台`)
 }
 
 onMounted(async () => {
@@ -120,22 +174,7 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.statistics { display: flex; flex-direction: column; gap: 14px; }
-.page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
-.page-head h2 { font-size: 20px; font-weight: 650; color: #1f2d3d; margin: 0; }
-.page-head p { font-size: 13px; color: #909399; margin: 5px 0 0; }
-.head-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.kpi-card {
-  background: #fff; border: 1px solid #eef1f6; border-top: 3px solid var(--c);
-  border-radius: 12px; padding: 16px; box-shadow: 0 1px 4px rgba(31,45,61,.05);
-  margin-bottom: 14px; height: calc(100% - 14px);
-}
-.kpi-value { font-size: 26px; font-weight: 700; color: #1f2d3d; font-variant-numeric: tabular-nums; }
-.kpi-unit { font-size: 12px; color: #909399; margin-left: 3px; font-weight: 500; }
-.kpi-label { font-size: 13px; color: #606266; margin-top: 3px; }
-.kpi-note { font-size: 12px; color: #a8abb2; margin-top: 5px; }
-.panel { background: #fff; border-radius: 12px; padding: 16px 18px; border: 1px solid #eef1f6; box-shadow: 0 1px 4px rgba(31,45,61,.05); height: calc(100% - 14px); margin-bottom: 14px; }
-.panel-head { margin-bottom: 14px; }
-.panel-head h3 { font-size: 15px; font-weight: 600; color: #1f2d3d; margin: 0; }
-.muted { color: #c0c4cc; }
+.chart-panel { height: calc(100% - 14px); margin-bottom: 14px; }
+.panel-foot { font-size: 12.5px; color: var(--ink-3); margin: 14px 0 0; line-height: 1.6; }
+.overdue-num { color: var(--danger); font-weight: 700; }
 </style>

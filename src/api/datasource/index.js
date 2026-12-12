@@ -21,6 +21,7 @@ export const {
   getRecordsByDevice, addRecord, updateRecord, deleteRecord,
   getRecordById, getRecordCount, getRecentRecords, getAllRecords,
   login, logout, getCurrentUser, register, getUsers, deleteUser, changePassword,
+  getParts, addPart, updatePart, deletePart, adjustPartsStock,
   getDataSummary, exportAllData, importData,
   getLogs
 } = ds

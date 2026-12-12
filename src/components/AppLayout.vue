@@ -25,6 +25,10 @@
             <el-icon><Monitor /></el-icon>
             <span>设备台账</span>
           </el-menu-item>
+          <el-menu-item index="/history">
+            <el-icon><Tickets /></el-icon>
+            <span>维修履历</span>
+          </el-menu-item>
           <el-menu-item index="/reminders">
             <el-icon><AlarmClock /></el-icon>
             <span>到期提醒</span>
@@ -38,9 +42,10 @@
             <el-icon><Calendar /></el-icon>
             <span>年度维保计划</span>
           </el-menu-item>
-          <el-menu-item v-if="store.canEdit.value" index="/spare-parts">
+          <el-menu-item index="/spare-parts">
             <el-icon><Goods /></el-icon>
-            <span>备件消耗</span>
+            <span>备件管理</span>
+            <el-badge v-if="lowStockCount > 0 && !isCollapse" :value="lowStockCount" class="menu-badge" />
           </el-menu-item>
           <el-menu-item index="/data">
             <el-icon><FolderOpened /></el-icon>
@@ -134,11 +139,12 @@ import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
 import {
   Odometer, Monitor, FolderOpened, User, SwitchButton, Fold, Expand,
-  UserFilled, Clock, Menu, Goods, Calendar, AlarmClock, DataAnalysis, Search
+  UserFilled, Clock, Menu, Goods, Calendar, AlarmClock, DataAnalysis, Search, Tickets
 } from '@element-plus/icons-vue'
 import { version } from '../../package.json'
 import { getDevices } from '../api/devices'
 import { getAllRecords } from '../api/maintenance'
+import { getParts } from '../api/parts'
 import { globalSearch, industryOf, reminderLevel } from '../utils/analytics'
 const appVersion = version
 
@@ -159,10 +165,15 @@ const searchResult = computed(() => globalSearch(allDevices.value, allRecords.va
 const overdueCount = computed(() =>
   allDevices.value.filter(d => reminderLevel(d.nextMaintenanceDate).level === 'overdue').length
 )
+const allParts = ref([])
+const lowStockCount = computed(() =>
+  allParts.value.filter(p => (Number(p.stock) || 0) <= (Number(p.safetyStock) || 0)).length
+)
 
 async function loadChromeData() {
   try { allDevices.value = await getDevices() } catch { allDevices.value = [] }
   try { allRecords.value = await getAllRecords() } catch { allRecords.value = [] }
+  try { allParts.value = await getParts() } catch { allParts.value = [] }
 }
 function onSearchInput() { searchOpen.value = true }
 function hideSearchSoon() { setTimeout(() => { searchOpen.value = false }, 120) }
@@ -204,7 +215,7 @@ onUnmounted(() => {
 .app-layout > .el-container { height: 100%; }
 
 .sidebar {
-  background: linear-gradient(180deg, #1d2b3f 0%, #24344d 55%, #1a2739 100%);
+  background: #1c2733;
   display: flex; flex-direction: column;
   transition: width 0.3s; overflow: hidden;
 }
@@ -219,7 +230,7 @@ onUnmounted(() => {
 .logo-sub { color: #7e90a9; font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; margin-top: 2px; }
 .el-menu { flex: 1; border-right: none; padding: 10px 10px 0; }
 .el-menu :deep(.el-menu-item) { border-radius: 9px; margin-bottom: 4px; height: 44px; }
-.el-menu :deep(.el-menu-item.is-active) { background: linear-gradient(90deg, #2f6fd6, #409eff); box-shadow: 0 4px 12px rgba(64,158,255,.35); }
+.el-menu :deep(.el-menu-item.is-active) { background: rgba(255,255,255,.12); }
 .el-menu :deep(.el-menu-item:hover) { background: rgba(255,255,255,.07); }
 .menu-badge { margin-left: auto; }
 .menu-badge :deep(.el-badge__content) { border: none; }
@@ -260,7 +271,7 @@ onUnmounted(() => {
 .search-sub { color: #a8abb2; margin-left: auto; white-space: nowrap; font-size: 12px; }
 .search-empty { padding: 16px; text-align: center; color: #a8abb2; font-size: 13px; }
 
-.main-content { background: #f3f5f9; padding: 18px; overflow-y: auto; }
+.main-content { background: var(--bg); padding: 20px; overflow-y: auto; }
 
 @media (max-width: 767px) {
   .sidebar-mobile {

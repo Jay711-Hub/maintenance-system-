@@ -353,6 +353,43 @@ export async function changePassword(userId, newPassword) {
   }
 }
 
+
+// ============ 备件库存 ============
+// 需在 PocketBase 后台建 spare_parts 集合（字段 name/spec/unit/stock/safetyStock/unitPrice/location）
+export async function getParts() {
+  try {
+    const records = await getClient().collection('spare_parts').getFullList()
+    return records.map(mapRecord)
+  } catch (err) { logError('getParts', err); return [] }
+}
+export async function addPart(data) {
+  const record = await getClient().collection('spare_parts').create(data)
+  return mapRecord(record)
+}
+export async function updatePart(id, data) {
+  const record = await getClient().collection('spare_parts').update(id, data)
+  return mapRecord(record)
+}
+export async function deletePart(id) {
+  await getClient().collection('spare_parts').delete(id)
+  return true
+}
+export async function adjustPartsStock(deltaList) {
+  const all = await getParts()
+  let adjusted = 0
+  for (const d of deltaList || []) {
+    const qty = Number(d.qty) || 0
+    if (!qty || !d.name) continue
+    const item = all.find(x => x.name === d.name.trim() && (x.spec || '') === (d.spec || '').trim())
+    if (!item) continue
+    const next = Math.max(0, (Number(item.stock) || 0) - qty)
+    await updatePart(item.id, { stock: next })
+    item.stock = next
+    adjusted++
+  }
+  return adjusted
+}
+
 // ============ 数据管理 ============
 export async function getDataSummary() {
   try {

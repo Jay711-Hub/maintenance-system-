@@ -1,35 +1,40 @@
-# Maintenance System — 设备维保管理系统
+# Equipment Maintenance Platform — 设备维保管理平台
 
-A personal device maintenance management web app for tracking medical equipment, maintenance records, and annual maintenance plans. Built with Vue 3 + Vite on the frontend and PocketBase (SQLite) or browser IndexedDB as the data layer.
+A generic equipment maintenance management web app: equipment register （设备台账）, maintenance plans and work orders （维保计划/工单）, due-date reminders （到期提醒） and statistics reports （统计报表）. It serves both **factory equipment** (machine tools, automation lines, compressors) and **medical devices** (surgical tables, imaging, life support) with a built-in scenario switcher. Built with Vue 3 + Vite; data lives in browser IndexedDB or a shared PocketBase server.
 
-> Built by [Jay Qu](https://github.com/Jay711-Hub) as a personal project, with AI-assisted tooling (Workbuddy). I am continuing to build with Grok — see [Built with](#built-with-项目说明) below.
+> Built by [Jay Qu](https://github.com/Jay711-Hub) as a personal project, with AI-assisted tooling (Workbuddy). Originally created to support my own medical-device after-sales maintenance work; the generic positioning and dual-scenario demo data are presentation for showcase — demo data is entirely fictional and does not represent any real factory or hospital deployment.
+
+📖 项目指引（定位/功能/架构/运行/变更日志）：[GUIDE.md](GUIDE.md)
 
 ## Live demo — 在线演示
 
 **https://jay711-hub.github.io/maintenance-system-/**
 
-The demo runs entirely in your browser (local IndexedDB mode with sample data), so anything you change only affects your own browser. Read-only demo login: username `viewer`, password `change-me-on-first-run`. Sample hospitals are fictional (示例医院A–E（演示）).
+The demo runs entirely in your browser (local IndexedDB mode with fictional sample data: 示例工厂A/B and 示例医院A/B/C), so anything you change only affects your own browser. Read-only demo login: username `viewer`, password `change-me-on-first-run`. Seed dates are generated relative to today, so overdue / due-soon / normal distribution and the 12-month trend always look alive.
 
 ## What it does — 系统简介
 
-The app keeps a register of devices (which hospital / department they belong to, model, serial number, warranty and next maintenance date), records every maintenance visit (routine maintenance, fault repair, cost, technician, attachments), and shows what is due soon on a dashboard. It is designed for a small team sharing one local network: the frontend runs in the browser and the data can live entirely in the browser (IndexedDB) or on a shared PocketBase server on the local network.
+The platform keeps a register of equipment (owning unit, industry scenario, category, model, serial number, warranty, maintenance frequency and next due date), records every maintenance work order (routine maintenance, fault repair, cost, engineer, attachments), warns before equipment goes overdue, and summarizes completion rate, fault mix and cost in reports. It is designed for a small team sharing one local network: the frontend runs in the browser and the data can live entirely in the browser (IndexedDB) or on a shared PocketBase server on the local network.
 
-Sample seed data is included in `src/config.js` so the app opens with demo devices and records; it can be cleared or replaced from the Data Manager page.
+Sample seed data is included in `src/config.js` so the app opens with demo equipment and work orders; it can be cleared or replaced from the Data Manager page.
 
 ## Features — 功能
 
-- **Device management （设备管理）** — full CRUD for devices, with search, category filter, and maintenance-status labels.
-- **Maintenance records （维保记录）** — full CRUD per device, including fault-repair vs. routine-maintenance types, problem notes, attachment upload, and automatic calculation of the next maintenance date.
-- **Dashboard （仪表盘）** — overview statistics, upcoming-maintenance reminders, and recent records.
-- **Annual matrix （年度矩阵）** — a year view of the maintenance plan per device.
+- **Dashboard （仪表盘）** — KPI cards (fleet size, overdue, due within 30 days, completion rate, faults, cost), maintenance-status donut, 12-month work-order trend, fault-mix chart, reminder preview, annual plan matrix; one-click scenario switcher （全部 / 工厂设备 / 医疗设备）.
+- **Equipment register （设备台账）** — full CRUD with keyword search, scenario / category / status filters, sorting and pagination.
+- **Due reminders （到期提醒中心）** — severity tiers (overdue / due in 7 days / due in 30 days / normal), filterable list, CSV export of the reminder list; overdue count badge in the sidebar.
+- **Statistics （维保统计）** — completion rate, yearly work orders, fault categories, per-unit and per-category breakdowns, cost summary, work-order CSV export.
+- **Global search （全局搜索）** — top-bar search across equipment and work orders with grouped results.
+- **Maintenance work orders （维保工单）** — full CRUD per device, fault-repair vs. routine-maintenance types, problem notes, spare-parts usage, attachment upload, automatic next-due-date calculation, history timeline on the device page.
+- **Annual plan matrix （年度维保计划）** — a year view of the maintenance plan per device.
 - **Spare parts （备件消耗）** — track spare-parts usage linked to maintenance work.
 - **Three roles （三级权限）** — `admin` (full access, user management, operation logs), `engineer` (edit devices and records, no delete), `viewer` (read-only viewing and export). Enforced by route guards, menu visibility, and button visibility.
 - **Data manager （数据管理）** — JSON import / export for backup and migration between machines.
-- **Excel export （导出）** — export maintenance records to `.xlsx` (SheetJS), with Chinese text and auto column widths.
+- **Excel / CSV export （导出）** — maintenance records to `.xlsx` (SheetJS) and CSV (UTF-8 BOM, opens cleanly in Excel).
 - **Operation logs （操作日志）** — CRUD actions are automatically logged and viewable by admins.
 - **PWA / offline （离线）** — installable PWA with a service worker for offline caching; responsive layout for phones (768px breakpoint, floating sidebar drawer on mobile).
 - **Two data sources （双数据源）** — `local` mode (pure browser IndexedDB via Dexie, works out of the box) or `pocketbase` mode (shared PocketBase server). Switch with one line in `src/config.js`; no view or API changes needed. A `remote` mode is reserved but not implemented.
-- **Tests （测试）** — Vitest + jsdom + fake-indexeddb; 65 test cases pass (verified locally on 2026-12-06; the work log records an earlier 59-case run, see `WORK_LOG.md`). Tests live in `tests/`.
+- **Tests （测试）** — Vitest + jsdom + fake-indexeddb, covering date/maintenance logic, analytics aggregation, seed data and the data-source layer. Tests live in `tests/`.
 
 ## Tech stack — 技术栈
 

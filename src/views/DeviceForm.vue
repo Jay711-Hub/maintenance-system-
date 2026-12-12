@@ -15,16 +15,23 @@
         <el-divider content-position="left">基本信息</el-divider>
         <el-row :gutter="isMobile ? 0 : 20">
           <el-col :xs="24" :sm="8">
-            <el-form-item label="类别" prop="category">
-              <el-select v-model="form.category" style="width: 100%">
-                <el-option label="3D" value="3D" />
-                <el-option label="2D" value="2D" />
+            <el-form-item label="行业场景" prop="industry">
+              <el-select v-model="form.industry" style="width: 100%">
+                <el-option label="工厂设备" value="工厂设备" />
+                <el-option label="医疗设备" value="医疗设备" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="8">
-            <el-form-item label="机器代号" prop="machineCode">
-              <el-input v-model="form.machineCode" placeholder="例如: 3D-IPU6" />
+            <el-form-item label="设备代号" prop="machineCode">
+              <el-input v-model="form.machineCode" placeholder="例如: CNC-01 / 3D-IPU6" />
+            </el-form-item>
+          </el-col>
+          <el-col :xs="24" :sm="8">
+            <el-form-item label="设备类别" prop="category">
+              <el-select v-model="form.category" style="width: 100%" filterable allow-create placeholder="选择或输入类别">
+                <el-option v-for="c in categoryOptions" :key="c" :label="c" :value="c" />
+              </el-select>
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="8">
@@ -43,22 +50,22 @@
 
         <el-row :gutter="isMobile ? 0 : 20">
           <el-col :xs="24" :sm="8">
-            <el-form-item label="机器序列号" prop="serialNumber">
-              <el-input v-model="form.serialNumber" placeholder="例如: A0250020012" />
+            <el-form-item label="设备序列号" prop="serialNumber">
+              <el-input v-model="form.serialNumber" placeholder="例如: SN250100000" />
             </el-form-item>
           </el-col>
         </el-row>
 
-        <el-divider content-position="left">医院信息</el-divider>
+        <el-divider content-position="left">所属单位信息</el-divider>
         <el-row :gutter="isMobile ? 0 : 20">
           <el-col :xs="24" :sm="12">
-            <el-form-item label="医院名称" prop="hospitalName">
-              <el-input v-model="form.hospitalName" placeholder="例如: 太仓市第一人民医院" />
+            <el-form-item label="所属单位" prop="hospitalName">
+              <el-input v-model="form.hospitalName" placeholder="例如: 示例工厂A / 示例医院A" />
             </el-form-item>
           </el-col>
           <el-col :xs="24" :sm="12">
-            <el-form-item label="医院地址" prop="hospitalAddress">
-              <el-input v-model="form.hospitalAddress" placeholder="例如: 太仓" />
+            <el-form-item label="单位地址" prop="hospitalAddress">
+              <el-input v-model="form.hospitalAddress" placeholder="例如: 演示工业园 1 号厂房" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -92,6 +99,7 @@
                 <el-option label="1次/年" value="1次/年" />
                 <el-option label="2次/年" value="2次/年" />
                 <el-option label="4次/年" value="4次/年" />
+                <el-option label="12次/年（月度巡检）" value="12次/年" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -140,11 +148,13 @@ const modelOptions2D = [
   'WIL AGIL Precede', 'WIL UniC Max Precede', 'WIL UniC Compact', 'WIL UniC Precede'
 ]
 
-const modelOptions = computed(() => {
-  return form.category === '2D' ? modelOptions2D : modelOptions3D
-})
+const categoryOptions = computed(() => form.industry === '工厂设备'
+  ? ['机床设备', '自动化产线', '动力设备', '起重设备', '检测设备']
+  : ['手术设备', '影像设备', '生命支持', '检验设备', '内镜设备'])
+const modelOptions = computed(() => [...modelOptions3D, ...modelOptions2D])
 
 const form = reactive({
+  industry: '工厂设备',
   category: '',
   hospitalName: '',
   hospitalAddress: '',
@@ -159,15 +169,14 @@ const form = reactive({
 })
 
 const rules = {
-  category: [{ required: true, message: '请选择类别', trigger: 'change' }],
-  hospitalName: [{ required: true, message: '请输入医院名称', trigger: 'blur' }],
+  industry: [{ required: true, message: '请选择行业场景', trigger: 'change' }],
+  category: [{ required: true, message: '请选择或输入设备类别', trigger: 'change' }],
+  hospitalName: [{ required: true, message: '请输入所属单位', trigger: 'blur' }],
   machineCode: [{ required: true, message: '请输入机器代号', trigger: 'blur' }],
   serialNumber: [{ required: true, message: '请输入机器序列号', trigger: 'blur' }]
 }
 
-watch(() => form.category, () => {
-  form.modelConfig = ''
-})
+watch(() => form.industry, () => { form.category = '' })
 
 async function computeNextDate() {
   const records = await getRecordsByDevice(route.params.id)
@@ -207,7 +216,7 @@ onMounted(async () => {
   if (isEdit.value) {
     const device = await getDeviceById(route.params.id)
     if (device) {
-      Object.assign(form, device)
+      Object.assign(form, { industry: '医疗设备' }, device)
     }
   }
 })

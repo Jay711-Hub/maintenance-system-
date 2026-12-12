@@ -1,7 +1,11 @@
 <template>
   <div class="login-page">
     <div class="login-card">
-      <h2 class="login-title">设备维保管理系统</h2>
+      <div class="login-brand">
+        <img :src="logoUrl" alt="" class="login-logo" />
+        <h2 class="login-title">设备维保管理平台</h2>
+        <p class="login-tagline">设备台账 · 维保计划 · 到期提醒 · 统计报表<br />工厂设备与医疗设备通用</p>
+      </div>
       <p class="login-subtitle">{{ isRegister ? '注册新账号' : '用户登录' }}</p>
       <el-form ref="formRef" :model="form" :rules="rules" size="large" @submit.prevent="handleSubmit">
         <el-form-item prop="username">
@@ -38,6 +42,7 @@ import { useUserStore } from '../stores/user'
 import { register } from '../api/user'
 import { User, Lock } from '@element-plus/icons-vue'
 
+const logoUrl = import.meta.env.BASE_URL + 'favicon.svg'
 const store = useUserStore()
 const router = useRouter()
 const route = useRoute()
@@ -95,21 +100,26 @@ function handleSubmit() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: radial-gradient(1100px 600px at 18% 8%, rgba(64,158,255,.45), transparent 60%), radial-gradient(900px 560px at 88% 92%, rgba(20,184,166,.35), transparent 60%), linear-gradient(140deg, #16233a 0%, #24344d 55%, #1a2c44 100%);
 }
 .login-card {
   background: #fff;
-  padding: 40px;
-  border-radius: 12px;
-  width: 400px;
-  box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+  padding: 38px 40px 30px;
+  border-radius: 16px;
+  width: 408px;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.35);
 }
+.login-brand { text-align: center; margin-bottom: 6px; }
+.login-logo { width: 52px; height: 52px; margin-bottom: 10px; }
 .login-title {
   text-align: center;
-  color: #303133;
-  font-size: 22px;
-  margin: 0 0 4px;
+  color: #1f2d3d;
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin: 0 0 6px;
 }
+.login-tagline { color: #909399; font-size: 12.5px; line-height: 1.7; margin: 0 0 10px; }
 .login-subtitle {
   text-align: center;
   color: #909399;

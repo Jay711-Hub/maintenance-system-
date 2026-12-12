@@ -11,10 +11,10 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],
       manifest: {
-        name: '设备维保管理系统',
+        name: '设备维保管理平台',
         short_name: '维保管理',
-        description: '医疗设备维保记录管理系统',
-        theme_color: '#409EFF',
+        description: '通用设备台账与维保管理平台（工厂设备 / 医疗设备）',
+        theme_color: '#24344d',
         background_color: '#ffffff',
         display: 'standalone',
         orientation: 'any',

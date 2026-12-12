@@ -18,11 +18,11 @@
         <el-descriptions-item label="类别">
           <el-tag :type="device.category === '3D' ? 'success' : ''">{{ device.category }}</el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="机器代号">{{ device.machineCode }}</el-descriptions-item>
+        <el-descriptions-item label="设备代号">{{ device.machineCode }}</el-descriptions-item>
         <el-descriptions-item label="产品型号">{{ device.modelConfig }}</el-descriptions-item>
-        <el-descriptions-item label="机器序列号">{{ device.serialNumber }}</el-descriptions-item>
-        <el-descriptions-item label="医院名称" :span="2">{{ device.hospitalName }}</el-descriptions-item>
-        <el-descriptions-item label="医院地址">{{ device.hospitalAddress }}</el-descriptions-item>
+        <el-descriptions-item label="设备序列号">{{ device.serialNumber }}</el-descriptions-item>
+        <el-descriptions-item label="所属单位" :span="2">{{ device.hospitalName }}</el-descriptions-item>
+        <el-descriptions-item label="单位地址">{{ device.hospitalAddress }}</el-descriptions-item>
       </el-descriptions>
     </el-card>
 

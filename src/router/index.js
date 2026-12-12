@@ -23,7 +23,7 @@ const routes = [
         path: 'devices',
         name: 'DeviceList',
         component: () => import('../views/DeviceList.vue'),
-        meta: { title: '设备管理' }
+        meta: { title: '设备台账' }
       },
       {
         path: 'devices/add',
@@ -65,7 +65,19 @@ const routes = [
         path: 'annual-matrix',
         name: 'AnnualMatrix',
         component: () => import('../views/AnnualMatrix.vue'),
-        meta: { title: '年度矩阵', roles: ['admin', 'engineer', 'viewer'] }
+        meta: { title: '年度维保计划', roles: ['admin', 'engineer', 'viewer'] }
+      },
+      {
+        path: 'reminders',
+        name: 'Reminders',
+        component: () => import('../views/Reminders.vue'),
+        meta: { title: '到期提醒' }
+      },
+      {
+        path: 'statistics',
+        name: 'Statistics',
+        component: () => import('../views/Statistics.vue'),
+        meta: { title: '维保统计' }
       },
       {
         path: 'data',
@@ -95,7 +107,7 @@ const router = createRouter({
 })
 
 router.beforeEach((to, from, next) => {
-  document.title = (to.meta.title ? to.meta.title + ' - ' : '') + '设备维保管理系统'
+  document.title = (to.meta.title ? to.meta.title + ' - ' : '') + '设备维保管理平台'
   const user = getCurrentUser()
 
   if (to.matched.some(r => r.meta.requiresAuth) && !user) {

@@ -36,7 +36,7 @@
 
     <el-table :data="filteredRecords" border stripe size="small" max-height="420" v-if="filteredRecords.length > 0">
       <el-table-column prop="maintenanceDate" label="日期" width="120" sortable />
-      <el-table-column prop="deviceName" label="设备/医院" min-width="160">
+      <el-table-column prop="deviceName" label="设备/所属单位" min-width="160">
         <template #default="{ row }">
           {{ row.deviceName || getDeviceName(row.deviceId) }}
         </template>
@@ -140,7 +140,7 @@ function doExport() {
     return
   }
 
-  const headers = ['日期', '设备/医院', '保养标题', '异常情况', '问题点数', '工程师', '附件数']
+  const headers = ['日期', '设备/所属单位', '保养标题', '异常情况', '问题点数', '工程师', '附件数']
   const rows = filteredRecords.value.map(r => {
     const pc = parsedContent(r.content)
     let issueInfo = '无异常'
@@ -153,7 +153,7 @@ function doExport() {
     }
     return {
       '日期': r.maintenanceDate || '',
-      '设备/医院': r.deviceName || getDeviceName(r.deviceId) || '',
+      '设备/所属单位': r.deviceName || getDeviceName(r.deviceId) || '',
       '保养标题': r.title || '',
       '异常情况': issueInfo,
       '问题点数': issueCount,
